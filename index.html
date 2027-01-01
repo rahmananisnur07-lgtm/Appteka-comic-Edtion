@@ -63,7 +63,7 @@
     .search-bar {
       display: flex;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .search-bar input {
@@ -146,12 +146,12 @@
       font-weight: 800;
       font-size: 0.9rem;
       box-shadow: 2px 2px 0px var(--ink);
+      cursor: pointer;
     }
 
-    .download-btn.disabled {
-      background: #ddd;
-      color: #666;
-      pointer-events: none;
+    .download-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink);
     }
   </style>
 </head>
@@ -164,7 +164,7 @@
 
     <div class="search-bar">
       <input type="text" id="searchInput" placeholder="Search apps..." />
-      <button id="searchBtn">Go!</button>
+      <button id="searchBtn" type="button">Go!</button>
     </div>
 
     <div class="status" id="statusBox">Loading apps...</div>
@@ -177,21 +177,34 @@
     const searchInput = document.getElementById("searchInput");
     const searchBtn = document.getElementById("searchBtn");
 
-    // Put your real file URL inside download_url (https://...)
+    const DEFAULT_DOWNLOAD_URL = "https://rahmananisnur07-lgtm.github.io/Appteka-comic-Edition/app.apk";
+
     const fallbackApps = [
       {
         name: "Appteka Comic Edition",
         version: "1.0.0",
         description: "Comic-style app discovery and APK downloader.",
         packageName: "com.appteka.comic",
-        download_url: "https://rahmananisnur07-lgtm.github.io/Appteka-comic-Edition/app.apk"
+        download_url: DEFAULT_DOWNLOAD_URL
       }
     ];
 
     let allApps = [];
 
+    function normalizeUrl(rawUrl) {
+      if (typeof rawUrl !== "string") return DEFAULT_DOWNLOAD_URL;
+      const trimmed = rawUrl.trim();
+      if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        return trimmed;
+      }
+      if (trimmed.startsWith("./") || trimmed.endsWith(".apk")) {
+        return new URL(trimmed, window.location.href).href;
+      }
+      return DEFAULT_DOWNLOAD_URL;
+    }
+
     function parseApps(data) {
-      const list = Array.isArray(data) ? data : (data.apps || data.data || []);
+      const list = Array.isArray(data) ? data : (data && (data.apps || data.data)) || [];
       if (!Array.isArray(list)) return [];
 
       return list.map((item) => {
@@ -200,13 +213,12 @@
         const description = item.description || "No description available.";
         const packageName = item.packageName || item.package || "";
         const rawUrl = item.download_url || item.downloadUrl || item.url || item.file_url || item.apk_url || "";
-        const isValidUrl = typeof rawUrl === "string" && (rawUrl.startsWith("http://") || rawUrl.startsWith("https://"));
         return {
           title,
           version,
           description,
           packageName,
-          downloadUrl: isValidUrl ? rawUrl : ""
+          downloadUrl: normalizeUrl(rawUrl)
         };
       });
     }
@@ -234,13 +246,12 @@
         descEl.textContent = app.description;
 
         const btn = document.createElement("a");
-        btn.className = app.downloadUrl ? "download-btn" : "download-btn disabled";
-        btn.textContent = app.downloadUrl ? "Download" : "Coming soon";
-        if (app.downloadUrl) {
-          btn.href = app.downloadUrl;
-          btn.target = "_blank";
-          btn.rel = "noopener noreferrer";
-        }
+        btn.className = "download-btn";
+        btn.textContent = "Download";
+        btn.href = app.downloadUrl;
+        btn.setAttribute("download", "");
+        btn.target = "_blank";
+        btn.rel = "noopener noreferrer";
 
         card.appendChild(titleEl);
         card.appendChild(descEl);
