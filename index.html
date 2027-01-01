@@ -177,14 +177,14 @@
     const searchInput = document.getElementById("searchInput");
     const searchBtn = document.getElementById("searchBtn");
 
-    // Fallback data in case App.json cannot be loaded directly
+    // Put your real file URL inside download_url (https://...)
     const fallbackApps = [
       {
         name: "Appteka Comic Edition",
         version: "1.0.0",
         description: "Comic-style app discovery and APK downloader.",
         packageName: "com.appteka.comic",
-        download_url: ""
+        download_url: "https://rahmananisnur07-lgtm.github.io/Appteka-comic-Edition/app.apk"
       }
     ];
 
@@ -276,10 +276,9 @@
         }
         renderApps(allApps);
       } catch (err) {
-        // Use fallback data seamlessly with an English status note
         allApps = parseApps(fallbackApps);
         renderApps(allApps);
-        statusBox.textContent = `Showing offline catalog (${err.message}).`;
+        statusBox.textContent = `Showing catalog (${err.message}).`;
       }
     }
 
