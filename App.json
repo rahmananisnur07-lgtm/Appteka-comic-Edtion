@@ -1,0 +1,10 @@
+{
+  "apps": [
+    {
+      "name": "Appteka Comic Edition",
+      "version": "1.0.0",
+      "description": "Comic edition app listing",
+      "download_url": ""
+    }
+  ]
+}
