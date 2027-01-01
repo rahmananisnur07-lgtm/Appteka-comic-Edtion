@@ -31,15 +31,19 @@
       padding: 16px;
     }
 
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
     header {
-      background: var(--accent);
-      color: #fff;
+      background: var(--card);
       border: 3px solid var(--ink);
-      box-shadow: var(--shadow);
+      border-radius: 10px;
       padding: 16px;
+      box-shadow: var(--shadow);
       margin-bottom: 18px;
       text-align: center;
-      border-radius: 10px;
     }
 
     header h1 {
@@ -47,11 +51,12 @@
       letter-spacing: 0.5px;
       text-transform: uppercase;
       text-shadow: 2px 2px 0px var(--ink);
+      color: var(--accent);
     }
 
     header p {
-      font-size: 0.85rem;
-      margin-top: 4px;
+      font-size: 0.9rem;
+      margin-top: 6px;
       font-weight: 600;
     }
 
@@ -69,6 +74,7 @@
       font-size: 1rem;
       box-shadow: var(--shadow);
       outline: none;
+      background: #fff;
     }
 
     .search-bar button {
@@ -109,8 +115,8 @@
       background: var(--card);
       border: 3px solid var(--ink);
       border-radius: 10px;
-      box-shadow: var(--shadow);
       padding: 14px;
+      box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -121,144 +127,169 @@
       font-weight: 800;
     }
 
-    .app-pkg {
-      font-size: 0.8rem;
-      color: #555;
-      font-family: monospace;
-      word-break: break-all;
+    .app-meta {
+      font-size: 0.85rem;
+      color: #444;
+      font-weight: 600;
     }
 
     .download-btn {
       align-self: flex-start;
+      display: inline-block;
       margin-top: 4px;
       background: var(--accent-2);
       color: var(--ink);
-      border: 3px solid var(--ink);
-      border-radius: 8px;
-      padding: 8px 16px;
+      text-decoration: none;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 8px 14px;
       font-weight: 800;
       font-size: 0.9rem;
-      text-decoration: none;
-      box-shadow: 3px 3px 0px var(--ink);
-      cursor: pointer;
+      box-shadow: 2px 2px 0px var(--ink);
     }
 
     .download-btn.disabled {
-      background: #dcdde1;
+      background: #ddd;
       color: #666;
-      cursor: not-allowed;
-      box-shadow: none;
+      pointer-events: none;
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Appteka Comic Edition</h1>
-    <p>HTML App Discovery &amp; APK Downloader</p>
-  </header>
+  <div class="container">
+    <header>
+      <h1>Appteka Comic Edition</h1>
+      <p>HTML App Discovery &amp; APK Downloader</p>
+    </header>
 
-  <div class="search-bar">
-    <input type="text" id="searchInput" placeholder="Search apps..." />
-    <button id="searchBtn">Go!</button>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search apps..." />
+      <button id="searchBtn">Go!</button>
+    </div>
+
+    <div class="status" id="statusBox">Loading apps...</div>
+    <div class="app-list" id="appList"></div>
   </div>
 
-  <div class="status" id="statusBox">Loading top apps...</div>
-  <div class="app-list" id="appList"></div>
-
   <script>
-    const BASE_URL = "https://appteka.store";
     const statusBox = document.getElementById("statusBox");
     const appList = document.getElementById("appList");
     const searchInput = document.getElementById("searchInput");
     const searchBtn = document.getElementById("searchBtn");
 
-    function getDeviceId() {
-      let id = localStorage.getItem("appteka_device_id");
-      if (!id) {
-        id = "web-" + Math.random().toString(36).substring(2, 12);
-        localStorage.setItem("appteka_device_id", id);
+    // Fallback data in case App.json cannot be loaded directly
+    const fallbackApps = [
+      {
+        name: "Appteka Comic Edition",
+        version: "1.0.0",
+        description: "Comic-style app discovery and APK downloader.",
+        packageName: "com.appteka.comic",
+        download_url: ""
       }
-      return id;
-    }
+    ];
+
+    let allApps = [];
 
     function parseApps(data) {
-      const list = data.apps || data.items || data.list || data.data || [];
+      const list = Array.isArray(data) ? data : (data.apps || data.data || []);
       if (!Array.isArray(list)) return [];
-      return list.map(item => ({
-        title: item.title || item.name || "Unknown App",
-        packageName: item.package || item.package_name || "",
-        downloadUrl: [item.download_url, item.file_url, item.url, item.apk_url]
-          .find(u => typeof u === "string" && u.startsWith("http")) || null
-      }));
+
+      return list.map((item) => {
+        const title = item.title || item.name || "Unknown App";
+        const version = item.version || "1.0";
+        const description = item.description || "No description available.";
+        const packageName = item.packageName || item.package || "";
+        const rawUrl = item.download_url || item.downloadUrl || item.url || item.file_url || item.apk_url || "";
+        const isValidUrl = typeof rawUrl === "string" && (rawUrl.startsWith("http://") || rawUrl.startsWith("https://"));
+        return {
+          title,
+          version,
+          description,
+          packageName,
+          downloadUrl: isValidUrl ? rawUrl : ""
+        };
+      });
     }
 
     function renderApps(apps) {
       appList.innerHTML = "";
+
       if (apps.length === 0) {
-        statusBox.textContent = "কোনো অ্যাপ পাওয়া যায়নি বা সার্ভার রেসপন্স চেক করুন।";
+        statusBox.textContent = "No matching apps found.";
         return;
       }
-      statusBox.textContent = `${apps.length} টি অ্যাপ পাওয়া গেছে`;
-      apps.forEach(app => {
+
+      statusBox.textContent = `${apps.length} app(s) found.`;
+
+      apps.forEach((app) => {
         const card = document.createElement("div");
         card.className = "app-card";
 
-        const title = document.createElement("div");
-        title.className = "app-title";
-        title.textContent = app.title;
+        const titleEl = document.createElement("div");
+        titleEl.className = "app-title";
+        titleEl.textContent = `${app.title} (v${app.version})`;
 
-        const pkg = document.createElement("div");
-        pkg.className = "app-pkg";
-        pkg.textContent = app.packageName || "Package unavailable";
+        const descEl = document.createElement("div");
+        descEl.className = "app-meta";
+        descEl.textContent = app.description;
 
         const btn = document.createElement("a");
+        btn.className = app.downloadUrl ? "download-btn" : "download-btn disabled";
+        btn.textContent = app.downloadUrl ? "Download" : "Coming soon";
         if (app.downloadUrl) {
-          btn.className = "download-btn";
           btn.href = app.downloadUrl;
-          btn.textContent = "Download APK";
-          btn.setAttribute("download", "");
-        } else {
-          btn.className = "download-btn disabled";
-          btn.textContent = "URL Unavailable";
+          btn.target = "_blank";
+          btn.rel = "noopener noreferrer";
         }
 
-        card.appendChild(title);
-        card.appendChild(pkg);
+        card.appendChild(titleEl);
+        card.appendChild(descEl);
         card.appendChild(btn);
         appList.appendChild(card);
       });
     }
 
-    async function fetchApps(endpoint) {
-      statusBox.textContent = "লোড হচ্ছে...";
-      appList.innerHTML = "";
+    function filterApps() {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) {
+        renderApps(allApps);
+        return;
+      }
+      const filtered = allApps.filter((app) =>
+        app.title.toLowerCase().includes(q) ||
+        app.description.toLowerCase().includes(q) ||
+        app.packageName.toLowerCase().includes(q)
+      );
+      renderApps(filtered);
+    }
+
+    async function loadApps() {
       try {
-        const res = await fetch(`${BASE_URL}${endpoint}`, {
-          headers: { "X-Device-Id": getDeviceId() }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await fetch("./App.json", { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
         const data = await res.json();
-        renderApps(parseApps(data));
+        allApps = parseApps(data);
+        if (allApps.length === 0) {
+          allApps = parseApps(fallbackApps);
+        }
+        renderApps(allApps);
       } catch (err) {
-        statusBox.textContent = "সার্ভার থেকে ডেটা আনা যায়নি (CORS বা নেটওয়ার্ক সমস্যা হতে পারে)।";
+        // Use fallback data seamlessly with an English status note
+        allApps = parseApps(fallbackApps);
+        renderApps(allApps);
+        statusBox.textContent = `Showing offline catalog (${err.message}).`;
       }
     }
 
-    searchBtn.addEventListener("click", () => {
-      const q = searchInput.value.trim();
-      if (q) {
-        fetchApps(`/1/app/search?q=${encodeURIComponent(q)}`);
-      } else {
-        fetchApps("/1/app/top/list");
-      }
-    });
-
+    searchBtn.addEventListener("click", filterApps);
+    searchInput.addEventListener("input", filterApps);
     searchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") searchBtn.click();
+      if (e.key === "Enter") filterApps();
     });
 
-    // Initial load
-    fetchApps("/1/app/top/list");
+    loadApps();
   </script>
 </body>
 </html>
