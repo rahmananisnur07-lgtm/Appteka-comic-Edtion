@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Appteka Comic Edition</title>
+  <style>
+    :root {
+      --bg: #fff9db;
+      --card: #ffffff;
+      --ink: #111111;
+      --accent: #ff4757;
+      --accent-2: #2ed573;
+      --accent-3: #1e90ff;
+      --shadow: 4px 4px 0px #111111;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(#e5d896 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    header {
+      background: var(--accent);
+      color: #fff;
+      border: 3px solid var(--ink);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 18px;
+      text-align: center;
+      border-radius: 10px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-shadow: 2px 2px 0px var(--ink);
+    }
+
+    header p {
+      font-size: 0.85rem;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      font-size: 1rem;
+      box-shadow: var(--shadow);
+      outline: none;
+    }
+
+    .search-bar button {
+      background: var(--accent-3);
+      color: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      padding: 0 18px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
+    .search-bar button:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .status {
+      background: #fff;
+      border: 2px dashed var(--ink);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .app-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .app-card {
+      background: var(--card);
+      border: 3px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .app-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .app-pkg {
+      font-size: 0.8rem;
+      color: #555;
+      font-family: monospace;
+      word-break: break-all;
+    }
+
+    .download-btn {
+      align-self: flex-start;
+      margin-top: 4px;
+      background: var(--accent-2);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      text-decoration: none;
+      box-shadow: 3px 3px 0px var(--ink);
+      cursor: pointer;
+    }
+
+    .download-btn.disabled {
+      background: #dcdde1;
+      color: #666;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Appteka Comic Edition</h1>
+    <p>HTML App Discovery &amp; APK Downloader</p>
+  </header>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search apps..." />
+    <button id="searchBtn">Go!</button>
+  </div>
+
+  <div class="status" id="statusBox">Loading top apps...</div>
+  <div class="app-list" id="appList"></div>
+
+  <script>
+    const BASE_URL = "https://appteka.store";
+    const statusBox = document.getElementById("statusBox");
+    const appList = document.getElementById("appList");
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+
+    function getDeviceId() {
+      let id = localStorage.getItem("appteka_device_id");
+      if (!id) {
+        id = "web-" + Math.random().toString(36).substring(2, 12);
+        localStorage.setItem("appteka_device_id", id);
+      }
+      return id;
+    }
+
+    function parseApps(data) {
+      const list = data.apps || data.items || data.list || data.data || [];
+      if (!Array.isArray(list)) return [];
+      return list.map(item => ({
+        title: item.title || item.name || "Unknown App",
+        packageName: item.package || item.package_name || "",
+        downloadUrl: [item.download_url, item.file_url, item.url, item.apk_url]
+          .find(u => typeof u === "string" && u.startsWith("http")) || null
+      }));
+    }
+
+    function renderApps(apps) {
+      appList.innerHTML = "";
+      if (apps.length === 0) {
+        statusBox.textContent = "কোনো অ্যাপ পাওয়া যায়নি বা সার্ভার রেসপন্স চেক করুন।";
+        return;
+      }
+      statusBox.textContent = `${apps.length} টি অ্যাপ পাওয়া গেছে`;
+      apps.forEach(app => {
+        const card = document.createElement("div");
+        card.className = "app-card";
+
+        const title = document.createElement("div");
+        title.className = "app-title";
+        title.textContent = app.title;
+
+        const pkg = document.createElement("div");
+        pkg.className = "app-pkg";
+        pkg.textContent = app.packageName || "Package unavailable";
+
+        const btn = document.createElement("a");
+        if (app.downloadUrl) {
+          btn.className = "download-btn";
+          btn.href = app.downloadUrl;
+          btn.textContent = "Download APK";
+          btn.setAttribute("download", "");
+        } else {
+          btn.className = "download-btn disabled";
+          btn.textContent = "URL Unavailable";
+        }
+
+        card.appendChild(title);
+        card.appendChild(pkg);
+        card.appendChild(btn);
+        appList.appendChild(card);
+      });
+    }
+
+    async function fetchApps(endpoint) {
+      statusBox.textContent = "লোড হচ্ছে...";
+      appList.innerHTML = "";
+      try {
+        const res = await fetch(`${BASE_URL}${endpoint}`, {
+          headers: { "X-Device-Id": getDeviceId() }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        renderApps(parseApps(data));
+      } catch (err) {
+        statusBox.textContent = "সার্ভার থেকে ডেটা আনা যায়নি (CORS বা নেটওয়ার্ক সমস্যা হতে পারে)।";
+      }
+    }
+
+    searchBtn.addEventListener("click", () => {
+      const q = searchInput.value.trim();
+      if (q) {
+        fetchApps(`/1/app/search?q=${encodeURIComponent(q)}`);
+      } else {
+        fetchApps("/1/app/top/list");
+      }
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") searchBtn.click();
+    });
+
+    // Initial load
+    fetchApps("/1/app/top/list");
+  </script>
+</body>
+</html>
